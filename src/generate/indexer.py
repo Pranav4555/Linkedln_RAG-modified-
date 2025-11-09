@@ -42,6 +42,7 @@ class ChromaDBIndexer:
         self.base_path = Path(f"data/clients/{client_id}/{persona_id}")
         self.corpus_path = self.base_path / "corpus.jsonl"
         self.chroma_path = self.base_path / "chroma_db"
+        self.chroma_path.mkdir(parents=True, exist_ok=True)
 
         # Initialize ChromaDB client
         self.chroma_client = chromadb.PersistentClient(
@@ -52,11 +53,11 @@ class ChromaDBIndexer:
         # Collection name (one per persona)
         self.collection_name = f"{client_id}_{persona_id}"
 
-        print(f"ðŸ”§ ChromaDB Indexer initialized")
-        print(f"   Client: {client_id}")
-        print(f"   Persona: {persona_id}")
-        print(f"   Embedding model: {embedding_model}")
-        print(f"   Storage: {self.chroma_path}")
+        print("ChromaDB Indexer initialized")
+        print(f"  Client: {client_id}")
+        print(f"  Persona: {persona_id}")
+        print(f"  Embedding model: {embedding_model}")
+        print(f"  Storage: {self.chroma_path}")
 
     def load_corpus(self) -> List[Dict]:
         """
@@ -68,13 +69,14 @@ class ChromaDBIndexer:
         if not self.corpus_path.exists():
             raise FileNotFoundError(f"Corpus not found: {self.corpus_path}")
 
-        chunks = []
+        chunks: List[Dict] = []
         with open(self.corpus_path, "r", encoding="utf-8") as f:
             for line in f:
-                chunk = json.loads(line)
-                chunks.append(chunk)
+                if line.strip():
+                    chunk = json.loads(line)
+                    chunks.append(chunk)
 
-        print(f"\nðŸ“¥ Loaded {len(chunks)} chunks from corpus")
+        print(f"\nLoaded {len(chunks)} chunks from corpus")
         return chunks
 
     def create_or_get_collection(self):
@@ -84,23 +86,25 @@ class ChromaDBIndexer:
         Returns:
             ChromaDB collection object
         """
+        embedding_fn = self._get_embedding_function()
+
         try:
-            # Try to get existing collection
             collection = self.chroma_client.get_collection(
                 name=self.collection_name,
-                embedding_function=self._get_embedding_function(),
+                embedding_function=embedding_fn,
             )
-            print(f"\nâœ“ Retrieved existing collection: {self.collection_name}")
-            print(f"  Current size: {collection.count()} documents")
-
+            print(f"\n✓ Retrieved existing collection: {self.collection_name}")
+            try:
+                print(f"  Current size: {collection.count()} documents")
+            except Exception:
+                pass
         except Exception:
-            # Create new collection
             collection = self.chroma_client.create_collection(
                 name=self.collection_name,
-                embedding_function=self._get_embedding_function(),
+                embedding_function=embedding_fn,
                 metadata={"description": f"Chunks for {self.persona_id}"},
             )
-            print(f"\nâœ“ Created new collection: {self.collection_name}")
+            print(f"\n✓ Created new collection: {self.collection_name}")
 
         return collection
 
@@ -120,12 +124,12 @@ class ChromaDBIndexer:
             embedding_fn = embedding_functions.SentenceTransformerEmbeddingFunction(
                 model_name=self.embedding_model
             )
-            print(f"   Using local embeddings: {self.embedding_model}")
+            print(f"  Using local embeddings: {self.embedding_model}")
             return embedding_fn
 
         except ImportError:
-            print("   âš ï¸  sentence-transformers not available")
-            print("   Falling back to default embedding function")
+            print("  Warning: sentence-transformers not available.")
+            print("  Falling back to default embedding function.")
             return None  # ChromaDB will use default
 
     def index_chunks(self, chunks: List[Dict], batch_size: int = 32) -> None:
@@ -134,45 +138,45 @@ class ChromaDBIndexer:
 
         Args:
             chunks: List of chunk dictionaries
-            batch_size: Number of chunks to process at once
+            batch_size: Number of chunks to process at once (Chroma handles batching internally)
         """
-        print(f"\nðŸ”¨ Indexing {len(chunks)} chunks...")
+        print(f"\nIndexing {len(chunks)} chunks...")
 
         # Get or create collection
         collection = self.create_or_get_collection()
 
         # Prepare data for ChromaDB
-        ids = []
-        documents = []
-        metadatas = []
+        ids: List[str] = []
+        documents: List[str] = []
+        metadatas: List[Dict] = []
 
         for chunk in tqdm(chunks, desc="Preparing chunks"):
-            ids.append(chunk["chunk_id"])
-            documents.append(chunk["chunk_text"])
+            ids.append(str(chunk["chunk_id"]))
+            documents.append(str(chunk["chunk_text"]))
 
             # Metadata (ChromaDB requires flat dict, no nested objects)
             metadata = {
-                "post_id": str(chunk["post_id"]),
-                "post_date": chunk["post_date"],
-                "post_url": chunk["post_url"],
-                "chunk_index": chunk["chunk_index"],
-                "position": chunk["position"],
-                "word_count": chunk["word_count"],
-                "char_count": chunk["char_count"],
-                "post_reactions": chunk["post_reactions"],
-                "post_comments": chunk["post_comments"],
-                "post_reposts": chunk["post_reposts"],
+                "post_id": str(chunk.get("post_id", "")),
+                "post_date": str(chunk.get("post_date", "")),
+                "post_url": str(chunk.get("post_url", "")),
+                "chunk_index": int(chunk.get("chunk_index", -1)),
+                "position": str(chunk.get("position", "")),
+                "word_count": int(chunk.get("word_count", 0)),
+                "char_count": int(chunk.get("char_count", 0)),
+                "post_reactions": int(chunk.get("post_reactions", 0)),
+                "post_comments": int(chunk.get("post_comments", 0)),
+                "post_reposts": int(chunk.get("post_reposts", 0)),
             }
             metadatas.append(metadata)
 
         # Add to collection (ChromaDB handles batching internally)
         try:
             collection.add(ids=ids, documents=documents, metadatas=metadatas)
-            print(f"\nâœ“ Successfully indexed {len(chunks)} chunks")
+            print(f"\n✓ Successfully indexed {len(chunks)} chunks")
             print(f"  Collection size: {collection.count()} documents")
 
         except Exception as e:
-            print(f"\nâŒ Error during indexing: {e}")
+            print(f"\nError during indexing: {e}")
             raise
 
     def test_retrieval(
@@ -185,7 +189,7 @@ class ChromaDBIndexer:
             query: Test query string
             top_k: Number of results to retrieve
         """
-        print(f"\nðŸ” Testing retrieval with query: '{query}'")
+        print(f"\nTesting retrieval with query: '{query}'")
         print("-" * 60)
 
         collection = self.chroma_client.get_collection(
@@ -199,18 +203,22 @@ class ChromaDBIndexer:
         )
 
         print(f"\nTop {top_k} results:")
-        for i, (doc, metadata, distance) in enumerate(
-            zip(
-                results["documents"][0],
-                results["metadatas"][0],
-                results["distances"][0],
-            ),
-            1,
-        ):
-            print(f"\n{i}. Similarity: {1 - distance:.3f}")
-            print(f"   Chunk ID: {metadata.get('post_id', 'N/A')}")
+        docs = results.get("documents", [[]])[0]
+        metas = results.get("metadatas", [[]])[0]
+        dists = results.get("distances", [[]])[0]
+
+        for i, (doc, metadata, distance) in enumerate(zip(docs, metas, dists), 1):
+            similarity = 1 - float(distance) if distance is not None else None
+            print(
+                f"\n{i}. Similarity: {similarity:.3f}"
+                if similarity is not None
+                else f"\n{i}."
+            )
+            print(f"   Post ID: {metadata.get('post_id', 'N/A')}")
+            print(f"   Chunk Index: {metadata.get('chunk_index', 'N/A')}")
             print(f"   Position: {metadata.get('position', 'N/A')}")
-            print(f"   Text: {doc[:150]}...")
+            snippet = (doc or "")[:150].replace("\n", " ")
+            print(f"   Text: {snippet}...")
 
     def get_collection_stats(self) -> Dict:
         """
@@ -237,9 +245,13 @@ class ChromaDBIndexer:
         }
 
         # Count position distribution
-        if sample["metadatas"]:
-            positions = [m.get("position", "unknown") for m in sample["metadatas"]]
-            stats["positions"] = {pos: positions.count(pos) for pos in set(positions)}
+        metadatas = sample.get("metadatas") or []
+        positions_list = [
+            m.get("position", "unknown") for m in metadatas if isinstance(m, dict)
+        ]
+        stats["positions"] = {
+            pos: positions_list.count(pos) for pos in set(positions_list)
+        }
 
         return stats
 
@@ -247,15 +259,15 @@ class ChromaDBIndexer:
         """Delete and recreate collection (useful for re-indexing)."""
         try:
             self.chroma_client.delete_collection(name=self.collection_name)
-            print(f"âœ“ Deleted collection: {self.collection_name}")
+            print(f"✓ Deleted collection: {self.collection_name}")
         except Exception:
-            print(f"âš ï¸  Collection doesn't exist: {self.collection_name}")
+            print(f"Warning: Collection doesn't exist: {self.collection_name}")
 
 
 def main():
     """Run indexing pipeline."""
     print("\n" + "=" * 60)
-    print("ðŸš€ CHROMADB INDEXING PIPELINE")
+    print("CHROMADB INDEXING PIPELINE")
     print("=" * 60)
 
     # Initialize indexer
@@ -276,7 +288,7 @@ def main():
 
     # Show stats
     print("\n" + "=" * 60)
-    print("ðŸ“Š COLLECTION STATISTICS")
+    print("COLLECTION STATISTICS")
     print("=" * 60)
     stats = indexer.get_collection_stats()
     for key, value in stats.items():
@@ -288,9 +300,9 @@ def main():
         print(f"  {pos}: {count}")
 
     print("\n" + "=" * 60)
-    print("âœ… INDEXING COMPLETE!")
+    print("INDEXING COMPLETE!")
     print("=" * 60)
-    print("\nðŸ’¡ Next Step: Build retrieval system and generation pipeline")
+    print("\nNext Step: Build retrieval system and generation pipeline")
 
 
 if __name__ == "__main__":

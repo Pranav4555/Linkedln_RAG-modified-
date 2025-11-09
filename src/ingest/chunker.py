@@ -1,12 +1,12 @@
 """
-Text Chunker for LinkedIn Posts
+Text Chunker for LinkedIn Posts - FIXED
 
-Chunks posts using paragraph-level strategy with metadata preservation.
+CRITICAL FIX: Don't chunk short posts (Adam Grant writes 40-60 words).
+Chunking destroys the contrarian structure ("In X... In Y...").
 
 Strategy:
-- Primary: Split by paragraphs (Adam Grant uses 2-3 paragraph structure)
-- Fallback: If paragraph >80 words, split into sentences
-- Overlap: Single sentence overlap between chunks (preserves context)
+- If post ≤80 words: Keep whole (DON'T CHUNK)
+- If post >80 words: Split by paragraphs with overlap
 """
 
 import re
@@ -31,16 +31,33 @@ class LinkedInChunker:
     def chunk_post(self, post: Dict) -> List[Dict]:
         """
         Chunk a single post into smaller pieces.
+        
+        CRITICAL FIX: For short posts (≤80 words), keep them whole.
+        Adam Grant's 40-60 word posts must stay intact to preserve
+        contrarian structure ("In X cultures... In Y cultures...").
 
         Args:
             post: Post dictionary with metadata
 
         Returns:
-            List of chunk dictionaries
+            List of chunk dictionaries (usually 1 for Adam Grant)
         """
         text = post["post_text"]
+        total_words = len(text.split())
 
-        # Step 1: Split by paragraphs (Adam Grant's natural structure)
+        # CRITICAL: If post is short, keep it whole - DON'T CHUNK
+        # This preserves rhetorical structure and contrasts
+        if total_words <= self.max_chunk_words:
+            chunk = self._create_chunk(
+                text=text,
+                post=post,
+                chunk_idx=0,
+                position="full",  # Mark as complete post, not fragment
+            )
+            return [chunk]
+
+        # Only reach here for long posts (rare for Adam Grant)
+        # Step 1: Split by paragraphs
         paragraphs = self._split_paragraphs(text)
 
         chunks = []
@@ -134,7 +151,7 @@ class LinkedInChunker:
             text: Chunk text
             post: Original post metadata
             chunk_idx: Chunk index within post
-            position: Position in post (start/middle/end)
+            position: Position in post (full/start/middle/end)
 
         Returns:
             Chunk dictionary
@@ -165,7 +182,7 @@ class LinkedInChunker:
             total_paras: Total number of paragraphs
 
         Returns:
-            Position string: 'start', 'middle', or 'end'
+            Position string: 'start', 'middle', 'end', or 'single'
         """
         if total_paras == 1:
             return "single"
@@ -213,6 +230,7 @@ class LinkedInChunker:
             "min_words": min(c["word_count"] for c in chunks),
             "max_words": max(c["word_count"] for c in chunks),
             "position_distribution": {
+                "full": sum(1 for c in chunks if c["position"] == "full"),
                 "start": sum(1 for c in chunks if c["position"] == "start"),
                 "middle": sum(1 for c in chunks if c["position"] == "middle"),
                 "end": sum(1 for c in chunks if c["position"] == "end"),
@@ -240,7 +258,7 @@ In healthy cultures, quality of life is expected and having a life is celebrated
     }
 
     print("=" * 60)
-    print("Text Chunker - Test")
+    print("Text Chunker - Test (FIXED VERSION)")
     print("=" * 60)
 
     chunker = LinkedInChunker(max_chunk_words=80)
@@ -263,7 +281,8 @@ In healthy cultures, quality of life is expected and having a life is celebrated
         print(f"  Text: {chunk['chunk_text'][:100]}...")
 
     print("\n" + "=" * 60)
-    print("✓ Chunking Strategy:")
-    print("  - Split by paragraphs (Adam Grant uses 2-3 paragraph structure)")
-    print("  - Each paragraph becomes a chunk (all under 80 words)")
-    print("  - Preserves rhetorical flow and contrast structure")
+    print("✓ FIXED Chunking Strategy:")
+    print("  - Posts ≤80 words are kept whole (preserves contrarian structure)")
+    print("  - Only long posts get chunked by paragraph")
+    print("  - Maintains Adam Grant's 'In X... In Y...' pattern")
+    print("  - Expected: 6 posts → 6 chunks (not 16!)")

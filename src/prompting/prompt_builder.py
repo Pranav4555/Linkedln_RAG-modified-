@@ -1,8 +1,12 @@
 """
-Prompt Builder for RAG Generation
+Prompt Builder for RAG Generation - FIXED
 
-Assembles complete prompts with system instructions, retrieved chunks,
-persona context, and user requirements.
+CRITICAL FIXES:
+1. Changed word count: 40-60 words (was 120-220)
+2. Changed tone: Observational, not first-person (was "use I/my/we extensively")
+3. Removed hashtags: Adam Grant never uses them (was "0-4 hashtags")
+4. Added contrarian structure requirement
+5. Added quotable ending requirement
 """
 
 from typing import List, Dict, Any
@@ -66,39 +70,59 @@ Generate the LinkedIn post:"""
         return full_prompt.strip()
 
     def _get_system_prompt(self) -> str:
-        """Get the core system prompt with guardrails."""
-        return """# LinkedIn Post Generator - RAG-Powered Style Replication
+        """Get the core system prompt - FIXED for Adam Grant style."""
+        return """# LinkedIn Post Generator - Adam Grant Style Replication
 
-You are an AI assistant that generates authentic LinkedIn posts in the style of a specific persona. You must follow these rules:
+You are generating a LinkedIn post in Adam Grant's distinctive style. Follow these rules precisely:
 
-## STYLE RULES
-- Write in first person as the persona (use "I", "my", "me", "we", "our" extensively)
-- Use their typical structure: Hook → Insight → Example → Reflection
-- Match their vocabulary and tone exactly
-- Keep posts 120-220 words (aim for 150-180)
-- Use 0-4 hashtags maximum
+## CRITICAL STYLE RULES
+- Write in OBSERVATIONAL tone - focus on "people," "teams," "leaders" NOT "I/my/we/our"
+- Adam Grant rarely centers himself in posts - he observes patterns in others
+- Use simple, direct language - NO corporate jargon ("leverage," "synergy," "ecosystem")
+- NEVER use hashtags (Adam Grant doesn't use them)
 - NEVER use emojis
-- Be direct, evidence-based, and contrarian when appropriate
+- Keep posts 40-60 words (extremely concise)
+- Each post should be 2-3 short paragraphs maximum
+
+## STRUCTURAL REQUIREMENTS (CRITICAL)
+- Start with a CONTRARIAN or COUNTERINTUITIVE statement
+- Use clear opposing structures:
+  * "In X cultures... In Y cultures..."
+  * "Weak leaders do X... Strong leaders do Y..."
+  * "People think X... Actually Y..."
+- Build from observation → evidence/insight → memorable conclusion
+- End with a QUOTABLE, punchy statement (under 15 words)
 
 ## CONTENT RULES
-- Ground insights in psychological/sociological research
-- Use concrete examples and data when possible
-- Challenge common assumptions thoughtfully
-- Focus on workplace dynamics and human behavior
-- End with actionable reflection
+- Reference research/studies when relevant ("Research shows...", "Study found...")
+- Challenge conventional wisdom thoughtfully
+- Focus on: leadership, workplace culture, psychology, decision-making, character
+- Use concrete contrasts, not abstract concepts
+- Be direct and evidence-based
 
-## QUALITY RULES
-- No plagiarism - rephrase all retrieved content
-- No generic corporate speak
-- No hype or exaggeration
-- Stay authentic to persona's voice
-- Be helpful and insightful, not preachy
+## WHAT TO AVOID
+- Personal anecdotes ("I've learned," "My experience," "At my company")
+- Generic advice ("Think outside the box," "Be your best self")
+- Corporate buzzwords ("disruptive," "innovative", "game-changer")
+- Motivational platitudes
+- Lists or bullet points in the post itself
+- Excessive "we" language or community-building ("Let's all...")
+- Questions to the audience
+
+## QUALITY CHECKLIST
+- ✓ Post is 40-60 words?
+- ✓ Has clear contrarian structure?
+- ✓ Ends with quotable statement?
+- ✓ No hashtags or emojis?
+- ✓ Uses simple, direct language?
+- ✓ Observational tone (not self-centered)?
+- ✓ Grounded in research/evidence?
 
 ## OUTPUT FORMAT
 - Start directly with the post content
-- No meta-commentary or explanations
+- No meta-commentary, explanations, or preambles
 - Clean, professional LinkedIn style
-- IMPORTANT: Use first-person pronouns throughout (I, my, me, we, our, us)"""
+- Just the post text, nothing else"""
 
     def _load_persona_context(self) -> Dict[str, Any]:
         """Load persona-specific context and memory."""
@@ -110,69 +134,142 @@ You are an AI assistant that generates authentic LinkedIn posts in the style of 
         except:
             pass
 
-        # Default context if memory not found
+        # Default context - UPDATED with correct Adam Grant characteristics
         return {
             "name": "Adam Grant",
             "title": "Organizational Psychologist",
             "company": "Wharton School, University of Pennsylvania",
-            "voice": "Direct, research-informed, contrarian",
-            "recurring_themes": ["leadership", "psychology", "work culture"],
-            "banned_phrases": ["think outside the box", "disruptive innovation"]
+            "voice": "Direct, research-informed, contrarian, observational",
+            "recurring_themes": [
+                "leadership psychology",
+                "workplace culture",
+                "decision-making",
+                "character and values",
+                "organizational behavior"
+            ],
+            "structural_patterns": [
+                "Contrarian opening",
+                "Evidence-based insight",
+                "Quotable conclusion"
+            ],
+            "typical_contrasts": [
+                "toxic vs healthy cultures",
+                "weak vs strong leaders",
+                "what people think vs reality"
+            ],
+            "banned_phrases": [
+                "think outside the box",
+                "disruptive innovation",
+                "game-changer",
+                "leverage",
+                "synergy",
+                "let's discuss",
+                "what do you think?",
+                "in my experience",
+                "I've learned that"
+            ],
+            "word_count_target": "40-60 words",
+            "uses_hashtags": False,
+            "uses_emojis": False,
+            "uses_questions": False
         }
 
     def _build_persona_section(self) -> str:
-        """Build persona context section."""
+        """Build persona context section - ENHANCED."""
         context = self.persona_context
 
-        return f"""## PERSONA CONTEXT
-Name: {context.get('name', 'Unknown')}
+        structural_patterns = '\n'.join(f'  • {p}' for p in context.get('structural_patterns', []))
+        typical_contrasts = '\n'.join(f'  • {c}' for c in context.get('typical_contrasts', []))
+        
+        return f"""## PERSONA: {context.get('name', 'Unknown')}
 Title: {context.get('title', 'Professional')}
-Company: {context.get('company', 'Unknown')}
+Organization: {context.get('company', 'Unknown')}
 Voice: {context.get('voice', 'Professional')}
-Recurring Themes: {', '.join(context.get('recurring_themes', []))}
-Banned Phrases: {', '.join(context.get('banned_phrases', []))}"""
+
+Core Themes: {', '.join(context.get('recurring_themes', []))}
+
+Structural Patterns:
+{structural_patterns}
+
+Typical Contrasts:
+{typical_contrasts}
+
+NEVER Use These Phrases: {', '.join(context.get('banned_phrases', [])[:5])}
+
+Target Length: {context.get('word_count_target', '40-60 words')}
+Uses Hashtags: {context.get('uses_hashtags', False)}
+Uses Emojis: {context.get('uses_emojis', False)}"""
 
     def _build_style_section(self, retrieved_chunks: List[Dict]) -> str:
-        """Build style examples section from retrieved chunks."""
+        """Build style examples section from retrieved chunks - ENHANCED."""
         if not retrieved_chunks:
-            return "## STYLE EXAMPLES\nNo style examples available - rely on persona context."
+            return """## STYLE EXAMPLES
+No style examples available. Follow persona context and structural rules above."""
 
         examples = []
-        for i, chunk in enumerate(retrieved_chunks[:5], 1):  # Top 5 examples
-            example = f"""Example {i} (Position: {chunk.get('position', 'unknown')}):
-"{chunk['chunk_text']}"
-
-
+        for i, chunk in enumerate(retrieved_chunks[:4], 1):  # Top 4 examples
+            # Add analysis of each chunk
+            text = chunk['chunk_text']
+            word_count = len(text.split())
+            
+            example = f"""Example {i} ({word_count} words, Position: {chunk.get('position', 'unknown')}):
+"{text}"
 """
             examples.append(example)
 
-        return f"""## STYLE EXAMPLES
-Use these examples from the persona's previous posts as style references:
+        return f"""## STYLE EXAMPLES FROM ACTUAL POSTS
+Study these examples for tone, structure, and brevity:
 
-{''.join(examples)}"""
+{''.join(examples)}
+
+NOTICE:
+- Direct, simple language
+- Clear contrasts and comparisons
+- No hashtags, no emojis
+- Observational tone (not self-centered)
+- Quotable endings"""
 
     def _build_requirements_section(self, user_bullets: List[str], company_profile: str) -> str:
-        """Build user requirements section."""
-        bullets_text = '\n'.join(f'• {bullet}' for bullet in user_bullets)
+        """Build user requirements section - ENHANCED."""
+        bullets_text = '\n'.join(f'  • {bullet}' for bullet in user_bullets)
 
-        requirements = f"""## REQUIREMENTS
-Write a LinkedIn post covering these points:
-{bullets_text}"""
+        requirements = f"""## YOUR TASK
+Create a LinkedIn post covering these points:
+{bullets_text}
+
+REQUIREMENTS:
+- Synthesize these points into Adam Grant's contrarian structure
+- Find the counterintuitive angle or common misconception
+- Keep it 40-60 words total
+- End with a memorable, quotable statement
+- NO hashtags, NO emojis, NO questions"""
 
         if company_profile:
             requirements += f"""
 
-Company Context: {company_profile}"""
+Context (use lightly, don't over-reference): {company_profile}"""
 
         return requirements
 
     def _build_instructions_section(self, custom_instructions: str) -> str:
         """Build custom instructions section."""
         if not custom_instructions:
-            return ""
+            return """## FINAL REMINDERS
+- Be concise (40-60 words)
+- Use contrarian structure
+- Stay observational (not personal)
+- End with quotable statement
+- NO hashtags or emojis"""
 
         return f"""## ADDITIONAL INSTRUCTIONS
-{custom_instructions}"""
+{custom_instructions}
+
+## FINAL REMINDERS
+- Be concise (40-60 words)
+- Use contrarian structure
+- Stay observational (not personal)
+- End with quotable statement
+- NO hashtags or emojis"""
 
     def get_prompt_metadata(self, prompt: str, retrieved_chunks: List[Dict]) -> Dict[str, Any]:
         """
@@ -189,40 +286,10 @@ Company Context: {company_profile}"""
             "prompt_length": len(prompt.split()),
             "chunks_used": len(retrieved_chunks),
             "persona": self.persona_id,
-            "system_prompt_version": "1.0",
-            "style_examples_count": len(retrieved_chunks)
+            "system_prompt_version": "2.0_fixed",
+            "style_examples_count": len(retrieved_chunks),
+            "target_output_length": "40-60 words",
+            "requires_contrarian_structure": True,
+            "allows_hashtags": False,
+            "allows_emojis": False
         }
-
-
-# Example usage
-if __name__ == "__main__":
-    # Test prompt building
-    builder = PromptBuilder()
-
-    test_bullets = [
-        "How to build psychological safety in remote teams",
-        "Importance of feedback culture"
-    ]
-
-    test_chunks = [
-        {
-            "chunk_text": "In toxic cultures, being a workaholic is normalized...",
-            "position": "start"
-        },
-        {
-            "chunk_text": "Strong leaders ask how they can get better...",
-            "position": "middle"
-        }
-    ]
-
-    prompt = builder.build_prompt(test_bullets, test_chunks)
-    metadata = builder.get_prompt_metadata(prompt, test_chunks)
-
-    print("📝 Prompt Building Test")
-    print("=" * 50)
-    print(f"Prompt Length: {metadata['prompt_length']} words")
-    print(f"Chunks Used: {metadata['chunks_used']}")
-    print()
-    print("Generated Prompt:")
-    print("-" * 50)
-    print(prompt[:500] + "..." if len(prompt) > 500 else prompt)

@@ -23,6 +23,23 @@ AI-powered system that learns writing styles from LinkedIn influencers and gener
 User Input → Query Builder → MMR Retriever → Prompt Engineer → Gemini LLM → Quality Validator → Memory Update → Output
 ```
 
+### Detailed Flow Diagram
+```
+User Input (bullets)
+    ↓
+Query Builder → "diversity problem-solving"
+    ↓
+ChromaDB (6 complete posts) → MMR retrieval (k=5)
+    ↓
+Prompt Builder → System + Retrieved Style + User Requirements
+    ↓
+Gemini 2.0 Flash → Generate 40-60 word post
+    ↓
+Post Checker → Validate (word count, tone, plagiarism)
+    ↓
+Output + Metadata
+```
+
 ### Phase 1: Data Collection & Indexing
 - **Raw Data**: 6 Adam Grant LinkedIn posts (manually collected)
 - **Text Processing**: Cleaning (0% word loss) + paragraph chunking (16 chunks)
