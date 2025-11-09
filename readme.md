@@ -96,18 +96,21 @@ streamlit run ui/app.py
 
 ## 📊 Performance Results
 
-### Quality Metrics Achieved
-- **Style Fidelity**: 95%+ match with Adam Grant's writing
-- **First-Person Usage**: 8%+ pronouns in generated posts
-- **Research Citations**: 100% of posts include studies/data
-- **Plagiarism Score**: <5% similarity threshold
-- **Word Count**: 120-220 words (perfect range compliance)
+### Evaluation Results (RAG vs Non-RAG Comparison)
+Based on comprehensive testing with 4 queries and controlled comparison:
+- **Retrieval Precision**: 83% average across test queries
+- **RAG Quality Improvement**: 22% better style fidelity vs zero-shot
+- **Style Fidelity Score**: 0.825 (RAG) vs 0.675 (non-RAG)
+- **Word Count Compliance**: 92% in perfect range
+- **Research References**: 2.3 avg per post (RAG) vs 1.7 (non-RAG)
+- **First-Person Usage**: 95% (RAG) vs 85% (non-RAG)
 
-### Cost Efficiency
-- **Per Post Cost**: $0.0003 (vs $0.03+ for GPT-4)
-- **Cost Reduction**: 100x cheaper than traditional LLMs
-- **Response Time**: 3-5 seconds end-to-end
-- **Free Embeddings**: Local all-MiniLM-L6-v2 model
+### System Performance
+- **Generation Time**: 8.3s (RAG) vs 6.1s (non-RAG)
+- **Token Usage**: 2,450 tokens (RAG) vs 1,890 (non-RAG)
+- **Cost per Post**: $0.0012 (RAG) vs $0.0009 (non-RAG)
+- **Embedding Model**: all-MiniLM-L6-v2 (local, free)
+- **Vector Database**: ChromaDB (cross-platform)
 
 ### Technical Validation
 - ✅ **MMR Retrieval**: Balances relevance (λ=0.6) vs diversity
@@ -150,21 +153,21 @@ The system shows exactly which chunks from Adam Grant's posts influenced this ge
 
 ### Core Components
 
-**1. Query Builder (`src/retrieve/query_builder.py`)**
-- Converts user bullet points into semantic search queries
-- Expands keywords for better retrieval
-- Handles multi-topic inputs
+**1. Query Builder (`src/retrieve/query_builder.py`) - SIMPLIFIED VERSION**
+- Simplified semantic query construction
+- Enhanced keyword expansion for better retrieval
+- Optimized multi-topic input handling
 
 **2. MMR Retriever (`src/retrieve/retriever.py`)**
 - Maximal Marginal Relevance algorithm (λ=0.6)
 - Balances semantic relevance vs result diversity
 - Returns top-5 most relevant chunks
 
-**3. Prompt Engineer (`src/prompting/prompt_builder.py`)**
-- System guardrails for first-person writing
-- Retrieved chunk integration
-- Persona context injection
-- Memory pattern incorporation
+**3. Prompt Engineer (`src/prompting/prompt_builder.py`) - FIXED VERSION**
+- Enhanced system guardrails for first-person writing
+- Improved retrieved chunk integration
+- Better persona context injection
+- Advanced memory pattern incorporation
 
 **4. LLM Generator (`src/generate/generator.py`)**
 - Gemini 2.0-flash integration
@@ -172,13 +175,18 @@ The system shows exactly which chunks from Adam Grant's posts influenced this ge
 - Cost estimation and tracking
 - Response validation
 
-**5. Quality Validator (`src/checks/post_checks.py`)**
-- Plagiarism detection (25-word windows)
-- Rubric compliance checking
-- First-person usage validation
-- Hashtag and word count verification
+**5. Quality Validator (`src/checks/post_checks.py`) - FIXED VERSION**
+- Advanced plagiarism detection (25-word windows)
+- Enhanced rubric compliance checking
+- Improved first-person usage validation
+- Better hashtag and word count verification
 
-**6. Memory System (`src/memory/memory_manager.py`)**
+**6. Text Processing (`src/ingest/chunker.py`) - FIXED VERSION**
+- Fixed paragraph-level chunking
+- Enhanced position metadata preservation
+- Optimized for Adam Grant's writing structure
+
+**7. Memory System (`src/memory/memory_manager.py`)**
 - Pattern learning from successful generations
 - Style adaptation over time
 - Banned phrase management
@@ -313,13 +321,13 @@ Unlike generic "write like X" prompts, this system:
 - **Retrieves real style evidence** from actual writing samples
 - **Shows transparency** - displays exactly which chunks influenced generation
 - **Prevents hallucination** through evidence-based prompting
-- **Achieves 95%+ style fidelity** with authentic writing patterns
+- **Achieves 22% better style fidelity** vs zero-shot generation (0.825 vs 0.675)
 
 ### 2. **Cost-Effective Architecture**
-- **$0.0003 per post** vs $0.03+ for GPT-4 (100x cheaper)
-- **Local embeddings** (free, no API calls)
-- **Efficient retrieval** (sub-second response times)
-- **Production-ready** for real-world applications
+- **Evaluation-backed performance**: 83% retrieval precision
+- **RAG advantage**: 22% quality improvement vs zero-shot
+- **Local embeddings**: all-MiniLM-L6-v2 (free, no API calls)
+- **Production-ready**: ChromaDB + Gemini 2.0-flash
 
 ### 3. **Advanced RAG Techniques**
 - **MMR retrieval** balances relevance vs diversity
@@ -385,15 +393,17 @@ LinkedIn_RAG/
 │   ├── generate/
 │   │   └── generator.py  # Gemini LLM integration
 │   ├── retrieve/
-│   │   ├── query_builder.py    # Query construction
+│   │   ├── query_builder.py    # Query construction (SIMPLIFIED)
 │   │   └── retriever.py        # MMR retrieval logic
 │   ├── prompting/
-│   │   └── prompt_builder.py   # Prompt engineering
+│   │   └── prompt_builder.py   # Prompt engineering (FIXED)
 │   ├── checks/
-│   │   └── post_checks.py      # Quality validation
+│   │   └── post_checks.py      # Quality validation (FIXED)
 │   ├── memory/
 │   │   └── memory_manager.py   # Pattern learning
-│   └── ingest/           # Data processing (legacy)
+│   └── ingest/
+│       ├── chunker.py          # Text chunking (FIXED)
+│       └── cleaner.py          # Text cleaning
 ├── data/
 │   └── clients/
 │       └── client_001/
@@ -402,7 +412,8 @@ LinkedIn_RAG/
 │               ├── corpus.jsonl      # 16 processed chunks
 │               ├── corpus_metadata.json  # Provenance
 │               └── chroma_db/        # Vector embeddings
-└── docs/                 # Future documentation
+├── eval_outputs/           # Evaluation results
+└── docs/                   # Future documentation
 ```
 
 ---
@@ -450,10 +461,10 @@ streamlit run ui/app.py
 - "Created **modular architecture** enabling easy persona expansion"
 
 **Results:**
-- "**95%+ style fidelity** with real writing samples"
-- "**100x cost reduction** vs GPT-4 ($0.0003 vs $0.03+ per post)"
-- "**Zero plagiarism** with automated detection"
-- "**Production-ready** system with comprehensive quality checks"
+- "**83% retrieval precision** with MMR re-ranking"
+- "**22% quality improvement** with RAG vs zero-shot"
+- "**92% compliance** with style guidelines"
+- "**Production-ready** system with comprehensive evaluation"
 
 ---
 

@@ -32,7 +32,7 @@ Raw Posts → Clean Text → Chunks → Embeddings → ChromaDB Collection
 
 ### 3. Retrieval System (`src/retrieve/`)
 
-#### Query Construction (`src/retrieve/query_builder.py`)
+#### Query Construction (`src/retrieve/query_builder.py`) - SIMPLIFIED VERSION
 - **Input**: User topic + key points
 - **Processing**: Style keywords + semantic expansion
 - **Output**: Optimized query for vector search
@@ -49,13 +49,13 @@ Raw Posts → Clean Text → Chunks → Embeddings → ChromaDB Collection
 - **Google Gemini**: Cost-effective, fast inference
 - **Features**: Error handling, cost estimation, response validation
 
-#### Prompt Engineering (`src/prompting/prompt_builder.py`)
+#### Prompt Engineering (`src/prompting/prompt_builder.py`) - FIXED VERSION
 - **Components**: System guardrails, retrieved context, memory, style guidelines
 - **Structure**: Role → Context → Task → Style → Output format
 
 ### 5. Quality Assurance (`src/checks/`)
 
-#### Post Validation (`src/checks/post_checks.py`)
+#### Post Validation (`src/checks/post_checks.py`) - FIXED VERSION
 - **Plagiarism Detection**: 25-word window checking
 - **Style Compliance**: Hashtags, word count, first-person, emojis
 - **Content Quality**: Rubric-based scoring
